@@ -6,10 +6,13 @@ Usage :
   >>> from predict import predict ; predict("texte")
 """
 import sys
+import argparse
+import os
 from functools import lru_cache
 from pathlib import Path
 
 import joblib
+import mlflow.sklearn
 
 MODELE = Path(__file__).resolve().parents[1] / "models" / "sentiment.joblib"
 
@@ -33,11 +36,25 @@ def predict(texte: str) -> dict:
 
 
 def main() -> int:
-    if len(sys.argv) < 2:
-        print(__doc__)
-        return 2
-    resultat = predict(" ".join(sys.argv[1:]))
-    print(f"{resultat['label']} (confiance {resultat['score']:.0%})")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--registre", action="store_true", help="charger models:/sentiment@champion")
+    parser.add_argument("textes", nargs="+")
+    args = parser.parse_args()
+
+    pipeline = None
+    if args.registre:
+        uri = os.getenv("MLFLOW_TRACKING_URI", "sqlite:///mlflow.db")
+        mlflow.set_tracking_uri(uri)
+        pipeline = mlflow.sklearn.load_model("models:/sentiment@champion")
+        for texte in args.textes:
+            etiquette = pipeline.predict([texte])[0]
+            score = float(pipeline.predict_proba([texte]).max())
+            print(f"{etiquette}\t{texte}")
+        return 0
+
+    for texte in args.textes:
+        resultat = predict(texte)
+        print(f"{resultat['label']}\t{texte}")
     return 0
 
 

@@ -1,0 +1,7 @@
+name: sentiment-app
+
+entry_points:
+  train:
+    parameters:
+      ngram_max: {type: int, default: 2}
+    command: "python src/train.py --mlflow-project --ngram-max {ngram_max}"

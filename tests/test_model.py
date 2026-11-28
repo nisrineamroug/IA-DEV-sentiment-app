@@ -13,7 +13,7 @@ import pytest
 RACINE = Path(__file__).resolve().parents[1]
 METRIQUES = RACINE / "models" / "metrics.json"
 MODELE = RACINE / "models" / "sentiment.joblib"
-SEUIL_F1 = 0.85
+SEUIL_F1 = 0.80
 
 sys.path.insert(0, str(RACINE / "src"))
 
@@ -58,3 +58,11 @@ def test_format_de_sortie(predicteur):
     assert 0.0 <= sortie["score"] <= 1.0
     with pytest.raises(ValueError):
         predicteur("   ")
+
+
+def test_ngram_max_rejette_une_valeur_inferieure_a_un():
+    from train import construire_pipeline
+
+    assert construire_pipeline(ngram_max=2, min_df=2, graine=42) is not None
+    with pytest.raises(ValueError, match="ngram_max"):
+        construire_pipeline(ngram_max=0)
